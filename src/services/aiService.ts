@@ -2,9 +2,17 @@ import { Message, Character, ConnectionState } from "../types";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 
 // Configuration for Gemini API as per skill guidelines
-const ai = new GoogleGenAI({ 
-  apiKey: process.env.GEMINI_API_KEY || "" 
-});
+let aiInstance: GoogleGenAI | null = null;
+function getAI() {
+  if (!aiInstance) {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) {
+      throw new Error("API Key Gemini tidak ditemukan. Harap atur GEMINI_API_KEY atau VITE_GEMINI_API_KEY di environment variables.");
+    }
+    aiInstance = new GoogleGenAI({ apiKey: key });
+  }
+  return aiInstance;
+}
 
 const PRIMARY_MODEL = "gemini-3.1-flash-lite";
 const FALLBACK_MODEL = "gemini-3-flash-preview";
@@ -69,6 +77,7 @@ async function callGemini(systemPrompt: string, userMessages: any[]): Promise<st
   const formattedContents = prioritizeAlternation(userMessages);
 
   const tryRequest = async (model: string) => {
+    const ai = getAI();
     return await ai.models.generateContent({
       model: model,
       contents: formattedContents,
